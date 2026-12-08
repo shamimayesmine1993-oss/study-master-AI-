@@ -1,0 +1,366 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    // Collection: /users/{userId}
+    //   - Private student profile & settings (owner-only read/write, PII protected)
+    // Collection: /users/{userId}/studyData/{docId}
+    //   - Private student study records (notes, planner, mistake book, progress, goals)
+    // Collection: /leaderboard/{userId}
+    //   - Public non-PII leaderboard entries (xp, accuracy, quizzesCompleted, displayName, studentClass)
+    // Collection: /community_posts/{postId}
+    //   - Public non-PII student Q&A posts (authorId, authorName, studentClass, subject, title, content)
+    // Subcollection: /community_posts/{postId}/replies/{replyId}
+    //   - Public non-PII replies under a Q&A post
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isAuthenticated() &&
+             request.auth.token.email_verified == true;
+    }
+
+    function isOfficialOwnerToken() {
+      return isVerifiedUser() &&
+             request.auth.token.email == 'zarifayon9@gmail.com' &&
+             request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function isValidClass(cls) {
+      return cls in [
+        'Class 1', 'Class 2', 'Class 3', 'Class 4', 'Class 5', 'Class 6',
+        'Class 7', 'Class 8', 'Class 9', 'Class 10', 'Class 11', 'Class 12'
+      ];
+    }
+
+    function isValidGroup(grp) {
+      return grp in ['', 'science', 'humanities', 'business'];
+    }
+
+    function isValidFontPreset(preset) {
+      return preset in ['small', 'medium', 'large', 'xlarge'];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'studentClass', 'country', 'board', 'updatedAt']) &&
+             data.keys().hasOnly([
+               'uid', 'displayName', 'email', 'photoURL', 'studentClass', 'group',
+               'schoolName', 'rollNumber', 'country', 'board',
+               'fontSizePreset', 'fontSizePx', 'theme', 'language',
+               'notificationsEnabled', 'dailyGoalMinutes', 'aiResponseStyle',
+               'createdAt', 'updatedAt'
+             ]) &&
+             data.uid == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+             (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 200000)) &&
+             isValidClass(data.studentClass) &&
+             (!('group' in data) || isValidGroup(data.group)) &&
+             (!('schoolName' in data) || (data.schoolName is string && data.schoolName.size() <= 120)) &&
+             (!('rollNumber' in data) || (data.rollNumber is string && data.rollNumber.size() <= 40)) &&
+             data.country is string && data.country.size() >= 1 && data.country.size() <= 80 &&
+             data.board is string && data.board.size() >= 1 && data.board.size() <= 80 &&
+             (!('fontSizePreset' in data) || isValidFontPreset(data.fontSizePreset)) &&
+             (!('fontSizePx' in data) || (data.fontSizePx is number && data.fontSizePx >= 13 && data.fontSizePx <= 22)) &&
+             (!('theme' in data) || data.theme in ['light', 'dark']) &&
+             (!('language' in data) || data.language in ['bn', 'en']) &&
+             (!('notificationsEnabled' in data) || data.notificationsEnabled is bool) &&
+             (!('dailyGoalMinutes' in data) || (data.dailyGoalMinutes is number && data.dailyGoalMinutes >= 5 && data.dailyGoalMinutes <= 600)) &&
+             (!('aiResponseStyle' in data) || data.aiResponseStyle in ['concise', 'balanced', 'detailed']) &&
+             data.updatedAt is timestamp &&
+             data.updatedAt == request.time;
+    }
+
+    function isValidStudyData(data) {
+      return data.keys().hasAll(['category', 'payload', 'updatedAt']) &&
+             data.keys().hasOnly(['category', 'payload', 'updatedAt']) &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+             data.payload is string && data.payload.size() <= 350000 &&
+             data.updatedAt is timestamp &&
+             data.updatedAt == request.time;
+    }
+
+    function isValidLeaderboardEntry(data, userId) {
+      return data.keys().hasAll(['userId', 'displayName', 'studentClass', 'xp', 'quizzesCompleted', 'accuracy', 'updatedAt']) &&
+             data.keys().hasOnly(['userId', 'displayName', 'studentClass', 'group', 'xp', 'quizzesCompleted', 'accuracy', 'streakDays', 'updatedAt']) &&
+             data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             isValidClass(data.studentClass) &&
+             (!('group' in data) || isValidGroup(data.group)) &&
+             data.xp is number && data.xp >= 0 && data.xp <= 1000000 &&
+             data.quizzesCompleted is number && data.quizzesCompleted >= 0 && data.quizzesCompleted <= 50000 &&
+             data.accuracy is number && data.accuracy >= 0 && data.accuracy <= 100 &&
+             (!('streakDays' in data) || (data.streakDays is number && data.streakDays >= 0 && data.streakDays <= 3650)) &&
+             data.updatedAt is timestamp &&
+             data.updatedAt == request.time;
+    }
+
+    function isValidCommunityPost(data) {
+      return data.keys().hasAll([
+               'authorId', 'authorName', 'studentClass', 'subject',
+               'title', 'content', 'likesCount', 'repliesCount', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'authorId', 'authorName', 'studentClass', 'group', 'subject',
+               'title', 'content', 'likesCount', 'repliesCount', 'createdAt', 'updatedAt'
+             ]) &&
+             data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
+             isValidClass(data.studentClass) &&
+             (!('group' in data) || isValidGroup(data.group)) &&
+             data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 60 &&
+             data.title is string && data.title.size() >= 3 && data.title.size() <= 160 &&
+             data.content is string && data.content.size() >= 5 && data.content.size() <= 3000 &&
+             data.likesCount is number && data.likesCount >= 0 && data.likesCount <= 100000 &&
+             data.repliesCount is number && data.repliesCount >= 0 && data.repliesCount <= 10000 &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    function isValidCommunityReply(data) {
+      return data.keys().hasAll(['authorId', 'authorName', 'content', 'createdAt']) &&
+             data.keys().hasOnly(['authorId', 'authorName', 'content', 'createdAt']) &&
+             data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
+             data.content is string && data.content.size() >= 1 && data.content.size() <= 2000 &&
+             data.createdAt is timestamp &&
+             data.createdAt == request.time;
+    }
+
+    function isValidPublicProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'studentClass', 'board', 'accountBadge', 'updatedAt']) &&
+             data.keys().hasOnly([
+               'uid', 'displayName', 'photoURL', 'studentClass', 'group',
+               'schoolName', 'board', 'bio', 'accountBadge', 'updatedAt'
+             ]) &&
+             data.uid == userId &&
+             data.uid == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 200000)) &&
+             isValidClass(data.studentClass) &&
+             (!('group' in data) || isValidGroup(data.group)) &&
+             (!('schoolName' in data) || (data.schoolName is string && data.schoolName.size() <= 120)) &&
+             data.board is string && data.board.size() >= 1 && data.board.size() <= 80 &&
+             (!('bio' in data) || (data.bio is string && data.bio.size() <= 200)) &&
+             (data.accountBadge == 'student' || (data.accountBadge == 'official' && isOfficialOwnerToken())) &&
+             data.updatedAt is timestamp &&
+             data.updatedAt == request.time;
+    }
+
+    function isValidDirectChat(data, chatId) {
+      return data.keys().hasAll([
+               'chatId', 'participantIds', 'participantAName', 'participantBName',
+               'lastMessage', 'lastSenderId', 'isOfficialThread', 'createdAt', 'updatedAt'
+             ]) &&
+             data.keys().hasOnly([
+               'chatId', 'participantIds', 'participantAName', 'participantBName',
+               'lastMessage', 'lastSenderId', 'isOfficialThread', 'createdAt', 'updatedAt'
+             ]) &&
+             data.chatId == chatId &&
+             data.participantIds is list &&
+             data.participantIds.size() == 2 &&
+             data.participantIds[0] is string && data.participantIds[0].size() >= 1 && data.participantIds[0].size() <= 128 &&
+             data.participantIds[1] is string && data.participantIds[1].size() >= 1 && data.participantIds[1].size() <= 128 &&
+             data.participantIds[0] != data.participantIds[1] &&
+             request.auth.uid in data.participantIds &&
+             data.participantAName is string && data.participantAName.size() >= 1 && data.participantAName.size() <= 80 &&
+             data.participantBName is string && data.participantBName.size() >= 1 && data.participantBName.size() <= 80 &&
+             data.lastMessage is string && data.lastMessage.size() <= 500 &&
+             data.lastSenderId is string && data.lastSenderId == request.auth.uid &&
+             data.isOfficialThread is bool &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp &&
+             data.updatedAt == request.time;
+    }
+
+    function isValidDirectMessage(data) {
+      return data.keys().hasAll(['senderId', 'senderName', 'participantIds', 'text', 'createdAt']) &&
+             data.keys().hasOnly(['senderId', 'senderName', 'participantIds', 'text', 'createdAt']) &&
+             data.senderId is string && data.senderId == request.auth.uid &&
+             data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80 &&
+             data.participantIds is list &&
+             data.participantIds.size() == 2 &&
+             data.participantIds[0] is string &&
+             data.participantIds[1] is string &&
+             request.auth.uid in data.participantIds &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 2000 &&
+             data.createdAt is timestamp &&
+             data.createdAt == request.time;
+    }
+
+    // 1. Private Student Profile (Strictly Owner-Only)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       isVerifiedUser() &&
+                       isValidUserProfile(request.resource.data, userId) &&
+                       (!('createdAt' in request.resource.data) || request.resource.data.createdAt == request.time);
+      allow update: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       isVerifiedUser() &&
+                       isValidUserProfile(request.resource.data, userId) &&
+                       request.resource.data.uid == resource.data.uid &&
+                       (!('createdAt' in resource.data) || request.resource.data.createdAt == resource.data.createdAt);
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      // Private per-student study records
+      match /studyData/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(docId) && isOwner(userId) && isVerifiedUser() &&
+                         isValidStudyData(request.resource.data);
+        allow update: if isValidId(userId) && isValidId(docId) && isOwner(userId) && isVerifiedUser() &&
+                         isValidStudyData(request.resource.data) &&
+                         request.resource.data.category == resource.data.category;
+        allow delete: if isValidId(userId) && isValidId(docId) && isOwner(userId);
+      }
+    }
+
+    // 2. Public Non-PII Leaderboard
+    match /leaderboard/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if request.query.limit != null && request.query.limit <= 50;
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       isVerifiedUser() &&
+                       isValidLeaderboardEntry(request.resource.data, userId);
+      allow update: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       isVerifiedUser() &&
+                       isValidLeaderboardEntry(request.resource.data, userId) &&
+                       request.resource.data.userId == resource.data.userId;
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    // 3. Public Non-PII Study Community Q&A
+    match /community_posts/{postId} {
+      allow get: if isValidId(postId);
+      allow list: if request.query.limit != null && request.query.limit <= 50;
+      allow create: if isValidId(postId) &&
+                       isVerifiedUser() &&
+                       isValidCommunityPost(request.resource.data) &&
+                       request.resource.data.authorId == request.auth.uid &&
+                       request.resource.data.likesCount == 0 &&
+                       request.resource.data.repliesCount == 0 &&
+                       request.resource.data.createdAt == request.time &&
+                       request.resource.data.updatedAt == request.time;
+      allow update: if isValidId(postId) &&
+                       isVerifiedUser() &&
+                       isValidCommunityPost(request.resource.data) &&
+                       request.resource.data.authorId == resource.data.authorId &&
+                       request.resource.data.createdAt == resource.data.createdAt &&
+                       request.resource.data.updatedAt == request.time &&
+                       (
+                         // Author editing title/content
+                         (request.auth.uid == resource.data.authorId &&
+                          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'content', 'updatedAt']))
+                         ||
+                         // Any verified student liking (+1) or incrementing repliesCount (+1)
+                         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likesCount', 'updatedAt']) &&
+                          request.resource.data.likesCount == resource.data.likesCount + 1)
+                         ||
+                         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['repliesCount', 'updatedAt']) &&
+                          request.resource.data.repliesCount == resource.data.repliesCount + 1)
+                       );
+      allow delete: if isValidId(postId) &&
+                       isVerifiedUser() &&
+                       resource.data.authorId == request.auth.uid;
+
+      match /replies/{replyId} {
+        allow get: if isValidId(postId) && isValidId(replyId);
+        allow list: if isValidId(postId) && request.query.limit != null && request.query.limit <= 50;
+        allow create: if isValidId(postId) && isValidId(replyId) &&
+                         isVerifiedUser() &&
+                         isValidCommunityReply(request.resource.data) &&
+                         request.resource.data.authorId == request.auth.uid;
+        allow update: if false;
+        allow delete: if isValidId(postId) && isValidId(replyId) &&
+                         isVerifiedUser() &&
+                         resource.data.authorId == request.auth.uid;
+      }
+    }
+
+    // 4. Public Non-PII Friend Directory Profiles (Zero PII)
+    match /public_profiles/{userId} {
+      allow get: if isValidId(userId) && isAuthenticated();
+      allow list: if isAuthenticated() && request.query.limit != null && request.query.limit <= 50;
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       isVerifiedUser() &&
+                       isValidPublicProfile(request.resource.data, userId);
+      allow update: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       isVerifiedUser() &&
+                       isValidPublicProfile(request.resource.data, userId) &&
+                       request.resource.data.uid == resource.data.uid;
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    // 5. Private 1-on-1 Friend Direct Chats (Strictly Participant-Only)
+    match /direct_chats/{chatId} {
+      allow get: if isValidId(chatId) &&
+                    isAuthenticated() &&
+                    request.auth.uid in resource.data.participantIds;
+      allow list: if isAuthenticated() &&
+                     request.query.limit != null &&
+                     request.query.limit <= 50 &&
+                     request.auth.uid in resource.data.participantIds;
+      allow create: if isValidId(chatId) &&
+                       isVerifiedUser() &&
+                       isValidDirectChat(request.resource.data, chatId) &&
+                       request.resource.data.createdAt == request.time;
+      allow update: if isValidId(chatId) &&
+                       isVerifiedUser() &&
+                       isValidDirectChat(request.resource.data, chatId) &&
+                       request.auth.uid in resource.data.participantIds &&
+                       request.resource.data.chatId == resource.data.chatId &&
+                       request.resource.data.participantIds == resource.data.participantIds &&
+                       request.resource.data.createdAt == resource.data.createdAt &&
+                       request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                         'lastMessage', 'lastSenderId', 'participantAName', 'participantBName', 'updatedAt'
+                       ]);
+      allow delete: if false;
+
+      match /messages/{messageId} {
+        allow get: if isValidId(chatId) &&
+                      isValidId(messageId) &&
+                      isAuthenticated() &&
+                      request.auth.uid in get(/databases/$(database)/documents/direct_chats/$(chatId)).data.participantIds;
+        allow list: if isValidId(chatId) &&
+                       isAuthenticated() &&
+                       request.query.limit != null &&
+                       request.query.limit <= 100 &&
+                       request.auth.uid in resource.data.participantIds;
+        allow create: if isValidId(chatId) &&
+                         isValidId(messageId) &&
+                         isVerifiedUser() &&
+                         isValidDirectMessage(request.resource.data) &&
+                         exists(/databases/$(database)/documents/direct_chats/$(chatId)) &&
+                         request.auth.uid in get(/databases/$(database)/documents/direct_chats/$(chatId)).data.participantIds &&
+                         request.resource.data.participantIds == get(/databases/$(database)/documents/direct_chats/$(chatId)).data.participantIds;
+        allow update, delete: if false;
+      }
+    }
+
+    // 6. Default Deny Everything Else
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

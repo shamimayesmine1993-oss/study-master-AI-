@@ -1,0 +1,6 @@
+{
+  "name": "Study Master AI",
+  "description": "Mobile-first educational AI tutor for Class 1–10 students with step-by-step math solutions, science explanations, textbook image analysis, and interactive quizzes in Bengali and English.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,172 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private student profile, academic settings, and display preferences strictly owned by the signed-in Google user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string", "description": "Student name" },
+        "email": { "type": "string", "format": "email", "description": "Verified Google email" },
+        "photoURL": { "type": "string", "description": "Profile image URL or data URL" },
+        "studentClass": { "type": "string", "description": "Class 1 through Class 12" },
+        "group": { "type": "string", "description": "Academic group for Class 9-12 (science, humanities, business, or empty)" },
+        "schoolName": { "type": "string", "description": "Optional school or college name" },
+        "rollNumber": { "type": "string", "description": "Optional class roll number" },
+        "country": { "type": "string", "description": "Student country" },
+        "board": { "type": "string", "description": "Education board" },
+        "fontSizePreset": { "type": "string", "description": "Font size preset (small, medium, large, xlarge)" },
+        "fontSizePx": { "type": "number", "description": "Exact root font size in pixels (13-22)" },
+        "theme": { "type": "string", "description": "light or dark" },
+        "language": { "type": "string", "description": "bn or en" },
+        "notificationsEnabled": { "type": "boolean" },
+        "dailyGoalMinutes": { "type": "number" },
+        "aiResponseStyle": { "type": "string", "description": "concise, balanced, or detailed" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "studentClass", "country", "board", "updatedAt"]
+    },
+    "UserStudyData": {
+      "title": "UserStudyData",
+      "description": "Private per-student persisted study records (notes, planner, mistake book, daily goals, progress, flashcards).",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string", "description": "Bucket key such as study_store" },
+        "payload": { "type": "string", "description": "Serialized JSON payload of study records" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["category", "payload", "updatedAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public non-PII academic leaderboard statistics for Study Master AI students.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "studentClass": { "type": "string" },
+        "group": { "type": "string" },
+        "xp": { "type": "number" },
+        "quizzesCompleted": { "type": "number" },
+        "accuracy": { "type": "number" },
+        "streakDays": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "studentClass", "xp", "quizzesCompleted", "accuracy", "updatedAt"]
+    },
+    "CommunityPost": {
+      "title": "CommunityPost",
+      "description": "Public student Q&A discussion post with no private contact details.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "studentClass": { "type": "string" },
+        "group": { "type": "string" },
+        "subject": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "likesCount": { "type": "number" },
+        "repliesCount": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorName", "studentClass", "subject", "title", "content", "likesCount", "repliesCount", "createdAt", "updatedAt"]
+    },
+    "CommunityReply": {
+      "title": "CommunityReply",
+      "description": "Reply to a student community Q&A post.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "content": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorName", "content", "createdAt"]
+    },
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Non-PII public profile visible in Study Master Friends directory (excludes email/phone/private data).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "studentClass": { "type": "string" },
+        "group": { "type": "string" },
+        "schoolName": { "type": "string" },
+        "board": { "type": "string" },
+        "bio": { "type": "string" },
+        "accountBadge": { "type": "string", "enum": ["student", "official"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "studentClass", "board", "accountBadge", "updatedAt"]
+    },
+    "DirectChat": {
+      "title": "DirectChat",
+      "description": "Private 1-on-1 direct conversation header between two Study Master AI accounts.",
+      "type": "object",
+      "properties": {
+        "chatId": { "type": "string" },
+        "participantIds": { "type": "array" },
+        "participantAName": { "type": "string" },
+        "participantBName": { "type": "string" },
+        "lastMessage": { "type": "string" },
+        "lastSenderId": { "type": "string" },
+        "isOfficialThread": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["chatId", "participantIds", "participantAName", "participantBName", "lastMessage", "lastSenderId", "isOfficialThread", "createdAt", "updatedAt"]
+    },
+    "DirectMessage": {
+      "title": "DirectMessage",
+      "description": "Individual message inside a private 1-on-1 direct conversation.",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "participantIds": { "type": "array" },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderId", "senderName", "participantIds", "text", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private student profile document strictly owned by userId."
+    },
+    "/users/{userId}/studyData/{docId}": {
+      "schema": { "$ref": "#/entities/UserStudyData" },
+      "description": "Private student study records strictly owned by userId."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public non-PII student leaderboard entry writable only by userId."
+    },
+    "/community_posts/{postId}": {
+      "schema": { "$ref": "#/entities/CommunityPost" },
+      "description": "Public student Q&A posts writable by authenticated verified students."
+    },
+    "/community_posts/{postId}/replies/{replyId}": {
+      "schema": { "$ref": "#/entities/CommunityReply" },
+      "description": "Replies under a student Q&A post."
+    },
+    "/public_profiles/{userId}": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Non-PII public profile directory for Friend discovery and 1-on-1 study chats."
+    },
+    "/direct_chats/{chatId}": {
+      "schema": { "$ref": "#/entities/DirectChat" },
+      "description": "Private 1-on-1 chat metadata accessible strictly to its 2 participants."
+    },
+    "/direct_chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/DirectMessage" },
+      "description": "Private 1-on-1 direct messages accessible strictly to parent chat participants."
+    }
+  }
+}

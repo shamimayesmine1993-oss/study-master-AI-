@@ -1,0 +1,54 @@
+[
+  {
+    "id": "req_1795368729104_po9ll",
+    "senderEmail": "guest_c0b84105-ae14-4ebc-bedc-b5d840586cbb@device.studymaster.local",
+    "senderName": "অতিথি শিক্ষার্থী",
+    "senderClass": "Class 8",
+    "subject": "অফিশিয়াল অ্যাকাউন্ট",
+    "message": "হ্যালো অফিশিয়াল অ্যাকাউন্ট, এটি একটি পরীক্ষা",
+    "createdAt": 1795368729104,
+    "status": "pending"
+  },
+  {
+    "id": "msg_acc_1",
+    "senderEmail": "sadia.islam@gmail.com",
+    "senderName": "সাদিয়া ইসলাম",
+    "senderClass": "Class 8",
+    "subject": "বিজ্ঞান - উদ্ভিদের পরিবহন",
+    "message": "আসসালামু আলাইকুম স্যার। উদ্ভিদের পরিবহন অধ্যায়ের জাইলেম ও ফ্লোয়েম পরিবহন সম্পর্কে সহজে একটি নোটস দিলে খুব ভালো হতো।",
+    "createdAt": 1794228000000,
+    "status": "replied",
+    "ownerReply": "ওয়ালাইকুম আসসালাম সাদিয়া। জাইলেম মূল থেকে পানি ও খনিজ লবণ পাতায় পরিবহন করে আর ফ্লোয়েম পাতায় তৈরি খাদ্য সারা শরীরে পৌঁছে দেয়। এআই স্টাডি অ্যাসিস্ট্যান্টে যেকোনো সময় প্রশ্ন করলে বিশদ নোটস পেয়ে যাবে। শুভকামনা!",
+    "repliedAt": 1794231600000
+  },
+  {
+    "id": "msg_acc_2",
+    "senderEmail": "tanvir.ahmed@gmail.com",
+    "senderName": "তানভীর আহমেদ",
+    "senderClass": "Class 9",
+    "subject": "সাধারণ গণিত - ত্রিকোণমিতি",
+    "message": "স্যার, ৯ম শ্রেণির সাধারণ গণিত ত্রিকোণমিতির সূত্রগুলো সহজে মনে রাখার কোনো টেকনিক আছে কি? অনুশীলনী ৯.১ এর কিছু প্রমাণে আটকে যাচ্ছি।",
+    "createdAt": 1794233400000,
+    "status": "pending"
+  },
+  {
+    "id": "msg_acc_3",
+    "senderEmail": "farhana.akter@gmail.com",
+    "senderName": "ফারহানা আক্তার",
+    "senderClass": "Class 10",
+    "subject": "পদার্থবিজ্ঞান - কাজ ও শক্তি",
+    "message": "স্যার, পদার্থবিজ্ঞান ৪র্থ অধ্যায় কাজ, ক্ষমতা ও শক্তির সৃজনশীল প্রশ্নের সমাধান নিয়ে সমস্যা হচ্ছে। ভরবেগ ও গতিশক্তির সম্পর্কের সূত্রগুলো একটু বুঝিয়ে বলবেন?",
+    "createdAt": 1794235200000,
+    "status": "pending"
+  },
+  {
+    "id": "msg_acc_4",
+    "senderEmail": "ratul.hasan@gmail.com",
+    "senderName": "রাতুল হাসান",
+    "senderClass": "Class 7",
+    "subject": "ইংরেজি - গ্রামার রুলস",
+    "message": "স্যার, ইংরেজি গ্রামারে Voice Change এবং Narration-এর সহজ নিয়মাবলী ও শর্টকাট জানতে চাই। পরীক্ষা সামনে, একটু গাইডলাইন দেবেন প্লিজ।",
+    "createdAt": 1794237000000,
+    "status": "pending"
+  }
+]
